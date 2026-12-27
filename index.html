@@ -1,0 +1,1148 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Live2DLikeStudio Demo — 3-Model Interactive Showcase</title>
+<style>
+  :root {
+    --bg: #f6f2e9;
+    --panel: #fdfbf7;
+    --card: #ffffff;
+    --card-hi: #f8f3e8;
+    --border: rgba(138, 121, 98, 0.22);
+    --border-strong: rgba(138, 121, 98, 0.34);
+    --text: #2f2923;
+    --muted: #746a5d;
+    --accent: #0284c7;
+    --accent-bg: #0284c7;
+    --accent-soft: rgba(14, 165, 233, 0.12);
+    --ok: #10b981;
+    --shadow-sm: 0 2px 8px rgba(92, 77, 56, 0.06);
+    --radius: 12px;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Header */
+  header {
+    min-height: 54px;
+    padding: 6px 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+    z-index: 10;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid rgba(2, 132, 199, 0.28);
+  }
+  .model-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .model-btn {
+    border: 1px solid var(--border);
+    background: #f8f4eb;
+    color: #4b433a;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .model-btn:hover {
+    border-color: var(--accent);
+    background: #fffdf9;
+    color: var(--text);
+  }
+  .model-btn.active {
+    background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+    border-color: #0284c7;
+    color: #fff;
+    box-shadow: 0 2px 10px rgba(2, 132, 199, 0.28);
+  }
+  .hud {
+    font-size: 11.5px;
+    color: #5b5247;
+    background: #f5f0e5;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  /* Main layout */
+  main {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+    position: relative;
+  }
+
+  /* Stage */
+  .stage-wrap {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    min-width: 0;
+    min-height: 0;
+    background: radial-gradient(circle at 50% 35%, #1e293b 0%, #0b1120 82%);
+    transition: background 0.25s ease;
+  }
+  .stage-wrap.bg-ivory {
+    background: radial-gradient(circle at 50% 34%, #fffdf9 0%, #f5efe3 68%, #ebe3d3 100%);
+  }
+  .stage-wrap.bg-pastel {
+    background: linear-gradient(155deg, #e0f2fe 0%, #fce7f3 50%, #ede9fe 100%);
+  }
+  .stage-wrap.bg-night {
+    background: radial-gradient(circle at 50% 28%, #312e81 0%, #0f172a 58%, #020617 100%);
+  }
+  #stage {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: grab;
+  }
+  #stage:active { cursor: grabbing; }
+
+  .stage-overlay-top {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+    gap: 8px;
+  }
+  .char-chip {
+    background: rgba(255, 252, 246, 0.86);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(138, 121, 98, 0.26);
+    color: #2f2923;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(92, 77, 56, 0.08);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .char-chip .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.65);
+  }
+  .hint-chip {
+    background: rgba(255, 252, 246, 0.82);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(138, 121, 98, 0.24);
+    color: #5b5247;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    box-shadow: 0 2px 8px rgba(92, 77, 56, 0.06);
+  }
+  .loading-mask {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(246, 242, 233, 0.76);
+    backdrop-filter: blur(4px);
+    color: #2f2923;
+    font-size: 14px;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+    z-index: 5;
+  }
+  .loading-mask.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Control Sidebar (PC) / Bottom Sheet (Mobile) */
+  aside {
+    width: 392px;
+    background: var(--bg);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex-shrink: 0;
+  }
+  .mobile-tabs {
+    display: none;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    flex-shrink: 0;
+  }
+  .mobile-tab {
+    flex: 1;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    padding: 10px 4px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border-radius: 0;
+  }
+  .mobile-tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background: rgba(14, 165, 233, 0.08);
+  }
+
+  .panel-scroll {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .panel-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 11px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .sec-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #5b5247;
+    letter-spacing: 0.3px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .mode-pill {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.12);
+    color: #047857;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+  }
+  .mode-pill.manual {
+    background: rgba(245, 158, 11, 0.14);
+    color: #b45309;
+    border-color: rgba(245, 158, 11, 0.36);
+  }
+
+  .btn-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .ctl-btn {
+    border: 1px solid var(--border);
+    background: #faf7f0;
+    color: var(--text);
+    border-radius: 8px;
+    padding: 6px 10px;
+    min-height: 32px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    user-select: none;
+  }
+  .ctl-btn:hover {
+    border-color: var(--accent);
+    background: #ffffff;
+    color: #0369a1;
+  }
+  .ctl-btn:active {
+    transform: scale(0.97);
+  }
+  .ctl-btn.active {
+    background: var(--accent-bg);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 700;
+    box-shadow: 0 2px 6px rgba(2, 132, 199, 0.22);
+  }
+  .ctl-btn.accent {
+    background: #eef7fc;
+    border-color: rgba(2, 132, 199, 0.32);
+    color: #0369a1;
+    font-weight: 600;
+  }
+  .ctl-btn.accent:hover {
+    background: #e0f2fe;
+    border-color: var(--accent);
+  }
+  .ctl-btn.accent.active {
+    background: var(--accent-bg);
+    color: #fff;
+  }
+
+  /* Head Turn Pad + Sliders */
+  .head-layout {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+  }
+  .head-pad-wrap {
+    width: 112px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .head-pad {
+    width: 112px;
+    height: 112px;
+    border-radius: 12px;
+    background:
+      radial-gradient(circle at 50% 50%, rgba(14, 165, 233, 0.14) 0%, #f6f1e6 78%);
+    border: 1px solid rgba(2, 132, 199, 0.32);
+    position: relative;
+    touch-action: none;
+    cursor: crosshair;
+    overflow: hidden;
+  }
+  .head-pad::before, .head-pad::after {
+    content: '';
+    position: absolute;
+    background: rgba(138, 121, 98, 0.28);
+    pointer-events: none;
+  }
+  .head-pad::before { left: 50%; top: 8px; bottom: 8px; width: 1px; }
+  .head-pad::after  { top: 50%; left: 8px; right: 8px; height: 1px; }
+  .head-knob {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #0284c7;
+    border: 2.5px solid #fff;
+    box-shadow: 0 2px 8px rgba(2, 132, 199, 0.45);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+  .pad-caption {
+    font-size: 10px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .head-sliders {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 7px;
+  }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--text);
+  }
+  .slider-row .lbl {
+    width: 66px;
+    flex-shrink: 0;
+    color: var(--muted);
+  }
+  .slider-row input[type="range"] {
+    flex: 1;
+    min-width: 0;
+    accent-color: var(--accent);
+    height: 22px;
+    cursor: pointer;
+  }
+  .slider-row .val {
+    width: 38px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: #4b433a;
+    font-weight: 600;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+
+  .divider {
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+    margin-top: 2px;
+  }
+  .chk-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  .chk {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #4b433a;
+    cursor: pointer;
+    user-select: none;
+  }
+  .chk input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  /* Responsive: Smartphone & Narrow Tablet (<= 860px) */
+  @media (max-width: 860px) {
+    header {
+      padding: 6px 10px;
+      flex-wrap: wrap;
+      row-gap: 6px;
+    }
+    .brand {
+      font-size: 13.5px;
+      flex: 1;
+    }
+    .hud {
+      font-size: 10.5px;
+      padding: 3px 8px;
+    }
+    .model-bar {
+      order: 3;
+      width: 100%;
+      justify-content: stretch;
+      gap: 5px;
+    }
+    .model-btn {
+      flex: 1;
+      justify-content: center;
+      padding: 6px 6px;
+      font-size: 11.5px;
+      border-radius: 9px;
+      min-height: 34px;
+    }
+    main {
+      flex-direction: column;
+    }
+    .stage-wrap {
+      flex: 1 1 52%;
+      min-height: 44dvh;
+    }
+    .hint-chip {
+      display: none;
+    }
+    aside {
+      width: 100%;
+      height: 44dvh;
+      max-height: 46dvh;
+      min-height: 240px;
+      border-left: none;
+      border-top: 1px solid var(--border);
+    }
+    .mobile-tabs {
+      display: flex;
+    }
+    .panel-scroll {
+      padding: 9px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+      gap: 0;
+    }
+    .panel-section {
+      display: none;
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .panel-section.m-active {
+      display: flex;
+    }
+    .ctl-btn {
+      min-height: 36px;
+      padding: 6px 11px;
+      font-size: 12.5px;
+    }
+    .head-pad-wrap {
+      width: 98px;
+    }
+    .head-pad {
+      width: 98px;
+      height: 98px;
+    }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>✨ Live2DLikeStudio</span>
+      <span class="badge">WebGL Demo</span>
+    </div>
+
+    <div class="model-bar" id="modelBar" role="tablist" aria-label="モデル切替">
+      <button class="model-btn active" data-model="mina" role="tab" aria-selected="true">🎀 ミナ</button>
+      <button class="model-btn" data-model="cyber_kimono" role="tab" aria-selected="false">👘 サンプルちゃん</button>
+      <button class="model-btn" data-model="mira_sotai" role="tab" aria-selected="false">🌸 ミナツー</button>
+    </div>
+
+    <div class="hud" id="hudStats">Loading...</div>
+  </header>
+
+  <main>
+    <div class="stage-wrap bg-ivory" id="stageWrap">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay-top">
+        <div class="char-chip"><span class="dot"></span><span id="charLabel">ミナ（オリジナル）</span></div>
+        <div class="hint-chip">🖱️ ドラッグ・タッチで視線追従＆頭なでなで</div>
+      </div>
+      <div class="loading-mask show" id="loadingMask">モデルを読み込み中...</div>
+    </div>
+
+    <aside>
+      <!-- Mobile Tab Bar -->
+      <nav class="mobile-tabs" id="mobileTabs" aria-label="操作メニュー">
+        <button class="mobile-tab active" data-sec="head">🔄 首振り</button>
+        <button class="mobile-tab" data-sec="expr">🎭 表情</button>
+        <button class="mobile-tab" data-sec="pose">✌️ ポーズ</button>
+        <button class="mobile-tab" data-sec="style">👗 衣装・設定</button>
+      </nav>
+
+      <div class="panel-scroll">
+        <!-- SECTION 1: HEAD TURN -->
+        <section class="panel-section m-active" id="sec-head">
+          <div class="sec-head">
+            <span class="sec-title">🔄 首振り・視線操作</span>
+            <span class="mode-pill" id="headModePill">自動視線追従</span>
+          </div>
+
+          <div class="head-layout">
+            <div class="head-pad-wrap">
+              <div class="head-pad" id="headPad" title="ドラッグで左右・上下に首振り">
+                <div class="head-knob" id="headKnob"></div>
+              </div>
+              <div class="pad-caption">パッドで首振り</div>
+            </div>
+            <div class="head-sliders">
+              <div class="slider-row">
+                <span class="lbl">左右 Yaw</span>
+                <input type="range" id="rngYaw" min="-30" max="30" step="1" value="0">
+                <span class="val" id="valYaw">0°</span>
+              </div>
+              <div class="slider-row">
+                <span class="lbl">上下 Pitch</span>
+                <input type="range" id="rngPitch" min="-30" max="30" step="1" value="0">
+                <span class="val" id="valPitch">0°</span>
+              </div>
+              <div class="slider-row">
+                <span class="lbl">傾き Roll</span>
+                <input type="range" id="rngRoll" min="-24" max="24" step="1" value="0">
+                <span class="val" id="valRoll">0°</span>
+              </div>
+              <div class="slider-row">
+                <span class="lbl">体傾き</span>
+                <input type="range" id="rngBodyZ" min="-10" max="10" step="1" value="0">
+                <span class="val" id="valBodyZ">0°</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="btn-grid">
+            <button class="ctl-btn accent" id="btnHeadAuto">🔄 自動視線に戻す</button>
+            <button class="ctl-btn" data-head-preset="left">← 左</button>
+            <button class="ctl-btn" data-head-preset="center">正面</button>
+            <button class="ctl-btn" data-head-preset="right">右 →</button>
+            <button class="ctl-btn" data-head-preset="tilt">首かしげ</button>
+          </div>
+        </section>
+
+        <!-- SECTION 2: EXPRESSIONS -->
+        <section class="panel-section" id="sec-expr">
+          <div class="sec-head">
+            <span class="sec-title">🎭 表情 (Expressions)</span>
+          </div>
+          <div class="btn-grid" id="exprBtns">
+            <button class="ctl-btn active" data-expr="neutral">🙂 通常</button>
+            <button class="ctl-btn" data-expr="smile">😊 笑顔</button>
+            <button class="ctl-btn" data-expr="smile_close">😆 にっこり</button>
+            <button class="ctl-btn" data-expr="wink">😉 ウインク</button>
+            <button class="ctl-btn" data-expr="shy">😳 照れ</button>
+            <button class="ctl-btn" data-expr="surprised">😮 驚き</button>
+            <button class="ctl-btn" data-expr="jitome">😒 ジト目</button>
+            <button class="ctl-btn" data-expr="angry">😠 怒り</button>
+            <button class="ctl-btn" data-expr="sad">😢 悲しみ</button>
+            <button class="ctl-btn" data-expr="suneru">😤 すねる</button>
+            <button class="ctl-btn" data-expr="sleepy">😪 眠い</button>
+            <button class="ctl-btn" data-expr="sleep">😴 睡眠</button>
+            <button class="ctl-btn" data-expr="kiss">😘 キス</button>
+          </div>
+        </section>
+
+        <!-- SECTION 3: POSES & GESTURES -->
+        <section class="panel-section" id="sec-pose">
+          <div class="sec-head">
+            <span class="sec-title">✌️ ポーズ・仕草</span>
+          </div>
+
+          <div class="btn-grid" id="poseBtns">
+            <button class="ctl-btn" data-pose="peace">✌️ ピース</button>
+            <button class="ctl-btn" data-pose="chin">✌️ あごV</button>
+            <button class="ctl-btn" data-pose="eye">😉 目の横V</button>
+            <button class="ctl-btn" data-pose="cheek">👉 ほっぺ</button>
+            <button class="ctl-btn" data-pose="wave">👋 お手振り</button>
+            <button class="ctl-btn" data-pose="point">☝️ 指差し</button>
+            <button class="ctl-btn" data-pose="jump">⬆️ ジャンプ</button>
+            <button class="ctl-btn accent" id="btnShowcase">🎬 6ポーズ自動デモ</button>
+            <button class="ctl-btn" id="btnStopPose">⏹ ポーズ解除</button>
+          </div>
+
+          <div class="btn-grid divider">
+            <button class="ctl-btn accent" id="btnSpeak">🗣️ 口パクデモ</button>
+            <button class="ctl-btn" data-gest="nod">🙇 うなずく</button>
+            <button class="ctl-btn" data-gest="tilt">🤔 首かしげ</button>
+            <button class="ctl-btn" data-gest="bow">🙇‍♀️ お辞儀</button>
+            <button class="ctl-btn" data-gest="bounce">✨ はねる</button>
+          </div>
+
+          <div class="chk-row divider">
+            <label class="chk"><input type="checkbox" id="chkAutoWink" checked> 😉 あごV・目の横Vで自動ウインク</label>
+            <label class="chk"><input type="checkbox" id="chkClothSway" checked> 👘 ワイド袖の重力揺れ</label>
+          </div>
+        </section>
+
+        <!-- SECTION 4: OUTFITS, CAMERA & BACKGROUND -->
+        <section class="panel-section" id="sec-style">
+          <div class="sec-head">
+            <span class="sec-title">👗 衣装・カメラ・背景</span>
+          </div>
+
+          <div class="btn-grid" id="outfitBtns"></div>
+          <div class="chk-row" id="accToggles"></div>
+
+          <div class="btn-grid divider" id="camBtns">
+            <button class="ctl-btn" data-cam="face">顔アップ</button>
+            <button class="ctl-btn" data-cam="bust">バスト</button>
+            <button class="ctl-btn active" data-cam="upper">上半身</button>
+            <button class="ctl-btn" data-cam="portrait">ポートレート</button>
+            <button class="ctl-btn" data-cam="full">全身</button>
+          </div>
+
+          <div class="btn-grid" id="bgBtns">
+            <button class="ctl-btn active" data-bg="ivory">アイボリー</button>
+            <button class="ctl-btn" data-bg="pastel">パステル</button>
+            <button class="ctl-btn" data-bg="dark">ダーク</button>
+            <button class="ctl-btn" data-bg="night">夜空</button>
+          </div>
+
+          <div class="slider-row divider">
+            <span class="lbl">そよ風</span>
+            <input type="range" id="rngWind" min="0" max="1" step="0.05" value="0.15">
+            <span class="val" id="valWind">15%</span>
+          </div>
+        </section>
+      </div>
+    </aside>
+  </main>
+
+  <script src="./dist/webgl_2d_renderer.js?v=1.2.2"></script>
+  <script src="./dist/avatar_engine.js?v=1.2.2"></script>
+  <script src="./models/mina_bundle.js"></script>
+  <script src="./models/cyber_kimono_bundle.js"></script>
+  <script src="./models/mira_bundle.js"></script>
+  <script>
+  (() => {
+    'use strict';
+
+    const MODELS = [
+      {
+        key: 'mina',
+        label: 'ミナ（オリジナル）',
+        accLabels: {
+          headdress: '耳・カチューシャ',
+          tie: '胸リボン',
+          halo: 'ヘイロー',
+          tail: 'しっぽ',
+        },
+      },
+      {
+        key: 'cyber_kimono',
+        label: 'サンプルちゃん',
+        accLabels: {},
+      },
+      {
+        key: 'mira_sotai',
+        label: 'ミナツー',
+        accLabels: {
+          headdress: '耳・ヘッドドレス',
+        },
+      },
+    ];
+
+    const hudEl = document.getElementById('hudStats');
+    const stageWrap = document.getElementById('stageWrap');
+    const charLabelEl = document.getElementById('charLabel');
+    const loadingMask = document.getElementById('loadingMask');
+    const headModePill = document.getElementById('headModePill');
+    const headPad = document.getElementById('headPad');
+    const headKnob = document.getElementById('headKnob');
+
+    const rngYaw = document.getElementById('rngYaw');
+    const rngPitch = document.getElementById('rngPitch');
+    const rngRoll = document.getElementById('rngRoll');
+    const rngBodyZ = document.getElementById('rngBodyZ');
+    const valYaw = document.getElementById('valYaw');
+    const valPitch = document.getElementById('valPitch');
+    const valRoll = document.getElementById('valRoll');
+    const valBodyZ = document.getElementById('valBodyZ');
+
+    let currentModelKey = 'mina';
+    let activeId = 'mina';
+    let currentCam = 'upper';
+    let manualHead = false;
+    let speakingOn = false;
+    let speakTimer = null;
+    let showcaseTimer = null;
+    let switching = false;
+
+    const SHOWCASE_POSES = ['peace', 'chin', 'eye', 'cheek', 'wave', 'point', 'apose'];
+
+    const bundles = window.OPEN_LIVE2D_BUNDLES || {};
+    const initialBundle = bundles[currentModelKey];
+
+    const stage = new window.AvatarStage('#stage', {
+      avatar: initialBundle ? { data: initialBundle } : undefined,
+      camera: currentCam,
+      background: 'transparent',
+      pointerGaze: true,
+      pointerHeadpat: true,
+      windAmt: 0.15,
+      maxDpr: 1.5,
+    });
+    window.demoStage = stage;
+
+    function updateHeadUI(yaw, pitch, roll, bodyZ, isManual) {
+      manualHead = isManual;
+      rngYaw.value = String(Math.round(yaw));
+      rngPitch.value = String(Math.round(pitch));
+      rngRoll.value = String(Math.round(roll));
+      rngBodyZ.value = String(Math.round(bodyZ));
+      valYaw.textContent = Math.round(yaw) + '°';
+      valPitch.textContent = Math.round(pitch) + '°';
+      valRoll.textContent = Math.round(roll) + '°';
+      valBodyZ.textContent = Math.round(bodyZ) + '°';
+
+      const px = 50 + (yaw / 30) * 42;
+      const py = 50 - (pitch / 30) * 42;
+      headKnob.style.left = px + '%';
+      headKnob.style.top = py + '%';
+
+      headModePill.textContent = isManual ? '手動首振り中' : '自動視線追従';
+      headModePill.classList.toggle('manual', isManual);
+    }
+
+    function applyManualHead() {
+      const yaw = Number(rngYaw.value) || 0;
+      const pitch = Number(rngPitch.value) || 0;
+      const roll = Number(rngRoll.value) || 0;
+      const bodyZ = Number(rngBodyZ.value) || 0;
+      updateHeadUI(yaw, pitch, roll, bodyZ, true);
+      stage.setParam(activeId, 'ParamAngleX', yaw);
+      stage.setParam(activeId, 'ParamAngleY', pitch);
+      stage.setParam(activeId, 'ParamAngleZ', roll);
+      stage.setParam(activeId, 'ParamBodyAngleZ', bodyZ);
+      stage.setParam(activeId, 'ParamEyeBallX', Math.max(-1, Math.min(1, yaw / 30)));
+      stage.setParam(activeId, 'ParamEyeBallY', Math.max(-1, Math.min(1, pitch / 30)));
+    }
+
+    function resetHeadToAuto() {
+      stage.clearParams(activeId);
+      updateHeadUI(0, 0, 0, 0, false);
+    }
+
+    function stopShowcase() {
+      if (showcaseTimer) {
+        clearInterval(showcaseTimer);
+        showcaseTimer = null;
+      }
+      document.getElementById('btnShowcase').classList.remove('active');
+    }
+
+    function stopSpeaking() {
+      if (speakTimer) {
+        clearInterval(speakTimer);
+        speakTimer = null;
+      }
+      speakingOn = false;
+      document.getElementById('btnSpeak').classList.remove('active');
+      stage.setSpeaking(activeId, false);
+      stage.setMouth(activeId, 0);
+    }
+
+    function setActivePosePill(poseKey) {
+      document.querySelectorAll('#poseBtns button[data-pose]').forEach(btn => {
+        btn.classList.toggle('active', !!poseKey && btn.dataset.pose === poseKey);
+      });
+    }
+
+    function renderModelControls(modelMeta) {
+      // Outfits
+      const outfitWrap = document.getElementById('outfitBtns');
+      outfitWrap.innerHTML = '';
+      const outfits = stage.getOutfits(activeId);
+      outfits.forEach((o, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'ctl-btn' + (i === 0 ? ' active' : '');
+        btn.textContent = '👗 ' + (o.label || o.id);
+        btn.addEventListener('click', async () => {
+          outfitWrap.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          await stage.setOutfit(activeId, o.id);
+        });
+        outfitWrap.appendChild(btn);
+      });
+
+      // Accessories present on this model
+      const accWrap = document.getElementById('accToggles');
+      accWrap.innerHTML = '';
+      const spec = stage.getSpec(activeId);
+      const slots = new Set();
+      if (spec && Array.isArray(spec.accessories)) {
+        spec.accessories.forEach(a => { if (a && (a.slot || a.id)) slots.add(a.slot || a.id); });
+      }
+      const labelMap = (modelMeta && modelMeta.accLabels) || {};
+      const shownSlots = Array.from(slots).filter(s => labelMap[s]);
+      if (shownSlots.length > 0) {
+        accWrap.style.display = 'flex';
+        shownSlots.forEach(slot => {
+          const lbl = document.createElement('label');
+          lbl.className = 'chk';
+          const chk = document.createElement('input');
+          chk.type = 'checkbox';
+          chk.checked = true;
+          chk.addEventListener('change', () => stage.setAccessory(activeId, slot, chk.checked));
+          lbl.appendChild(chk);
+          lbl.appendChild(document.createTextNode(' ' + labelMap[slot]));
+          accWrap.appendChild(lbl);
+        });
+      } else {
+        accWrap.style.display = 'none';
+      }
+
+      // Sync Arm Rig toggles
+      const chkAutoWink = document.getElementById('chkAutoWink');
+      const chkClothSway = document.getElementById('chkClothSway');
+      const armRig = spec && spec.armRig;
+      chkAutoWink.checked = armRig ? armRig.autoWink !== false : true;
+      chkClothSway.checked = armRig ? armRig.clothSway !== false : true;
+    }
+
+    function syncAfterModelReady(ids, modelKey) {
+      if (ids && ids.length) activeId = ids[0];
+      currentModelKey = modelKey;
+      const meta = MODELS.find(m => m.key === modelKey) || MODELS[0];
+      charLabelEl.textContent = meta.label;
+
+      document.querySelectorAll('#modelBar .model-btn').forEach(b => {
+        const on = b.dataset.model === modelKey;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+
+      stage.setCamera(activeId, currentCam);
+      resetHeadToAuto();
+      setActivePosePill(null);
+      document.querySelectorAll('#exprBtns button').forEach(b => {
+        b.classList.toggle('active', b.dataset.expr === 'neutral');
+      });
+
+      renderModelControls(meta);
+      loadingMask.classList.remove('show');
+    }
+
+    async function switchModel(modelKey) {
+      if (switching || modelKey === currentModelKey) return;
+      const data = bundles[modelKey];
+      if (!data) return;
+      switching = true;
+      loadingMask.classList.add('show');
+      stopShowcase();
+      stopSpeaking();
+      try {
+        stage.removeAvatar(activeId);
+        const ids = await stage.load({ data, camera: currentCam });
+        syncAfterModelReady(ids, modelKey);
+      } finally {
+        switching = false;
+        loadingMask.classList.remove('show');
+      }
+    }
+
+    stage.ready().then((ids) => {
+      syncAfterModelReady(ids, currentModelKey);
+    });
+
+    // Model Switcher
+    document.querySelectorAll('#modelBar .model-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchModel(btn.dataset.model));
+    });
+
+    // Mobile Tabs
+    document.querySelectorAll('#mobileTabs .mobile-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.sec;
+        document.querySelectorAll('#mobileTabs .mobile-tab').forEach(t => t.classList.toggle('active', t === tab));
+        document.querySelectorAll('.panel-section').forEach(s => {
+          s.classList.toggle('m-active', s.id === 'sec-' + target);
+        });
+      });
+    });
+
+    // Head Turn 2D Pad (Mouse + Touch)
+    let padDragging = false;
+    function updatePadFromClient(clientX, clientY) {
+      const r = headPad.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return;
+      const nx = Math.max(-1, Math.min(1, ((clientX - r.left) / r.width) * 2 - 1));
+      const ny = Math.max(-1, Math.min(1, -(((clientY - r.top) / r.height) * 2 - 1)));
+      rngYaw.value = String(Math.round(nx * 30));
+      rngPitch.value = String(Math.round(ny * 30));
+      rngRoll.value = String(Math.round(nx * 6));
+      rngBodyZ.value = String(Math.round(nx * 4));
+      applyManualHead();
+    }
+    headPad.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      padDragging = true;
+      headPad.setPointerCapture(e.pointerId);
+      updatePadFromClient(e.clientX, e.clientY);
+    });
+    headPad.addEventListener('pointermove', (e) => {
+      if (!padDragging) return;
+      updatePadFromClient(e.clientX, e.clientY);
+    });
+    const endPadDrag = () => { padDragging = false; };
+    headPad.addEventListener('pointerup', endPadDrag);
+    headPad.addEventListener('pointercancel', endPadDrag);
+
+    // Head Turn Sliders & Presets
+    [rngYaw, rngPitch, rngRoll, rngBodyZ].forEach(el => {
+      el.addEventListener('input', applyManualHead);
+    });
+    document.getElementById('btnHeadAuto').addEventListener('click', resetHeadToAuto);
+
+    const HEAD_PRESETS = {
+      left:   { yaw: -24, pitch: 2,  roll: -5, bodyZ: -3 },
+      center: { yaw: 0,   pitch: 0,  roll: 0,  bodyZ: 0  },
+      right:  { yaw: 24,  pitch: 2,  roll: 5,  bodyZ: 3  },
+      tilt:   { yaw: 6,   pitch: 4,  roll: 16, bodyZ: 5  },
+    };
+    document.querySelectorAll('[data-head-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = HEAD_PRESETS[btn.dataset.headPreset];
+        if (!p) return;
+        rngYaw.value = String(p.yaw);
+        rngPitch.value = String(p.pitch);
+        rngRoll.value = String(p.roll);
+        rngBodyZ.value = String(p.bodyZ);
+        applyManualHead();
+      });
+    });
+
+    // Expressions
+    document.querySelectorAll('#exprBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#exprBtns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        stage.setExpression(activeId, btn.dataset.expr);
+      });
+    });
+
+    // Poses & Gestures
+    document.querySelectorAll('#poseBtns button[data-pose]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        stopShowcase();
+        const pk = btn.dataset.pose;
+        stage.playPose(activeId, pk);
+        setActivePosePill(pk === 'jump' ? null : pk);
+      });
+    });
+
+    document.getElementById('btnShowcase').addEventListener('click', (e) => {
+      if (showcaseTimer) {
+        stopShowcase();
+        stage.stopPose(activeId);
+        setActivePosePill(null);
+        return;
+      }
+      let idx = 0;
+      e.currentTarget.classList.add('active');
+      const stepPose = () => {
+        const pk = SHOWCASE_POSES[idx % SHOWCASE_POSES.length];
+        idx++;
+        if (pk === 'apose') {
+          stage.stopPose(activeId);
+          setActivePosePill(null);
+        } else {
+          stage.playPose(activeId, pk);
+          setActivePosePill(pk);
+        }
+      };
+      stepPose();
+      showcaseTimer = setInterval(stepPose, 1650);
+    });
+
+    document.getElementById('btnStopPose').addEventListener('click', () => {
+      stopShowcase();
+      stage.stopPose(activeId);
+      setActivePosePill(null);
+    });
+
+    document.querySelectorAll('[data-gest]').forEach(btn => {
+      btn.addEventListener('click', () => stage.triggerGesture(activeId, btn.dataset.gest));
+    });
+
+    document.getElementById('btnSpeak').addEventListener('click', (e) => {
+      if (speakingOn) {
+        stopSpeaking();
+        return;
+      }
+      speakingOn = true;
+      e.currentTarget.classList.add('active');
+      stage.setSpeaking(activeId, true);
+      let t = 0;
+      speakTimer = setInterval(() => {
+        t += 0.05;
+        const phrase = Math.sin(t * 2.1) > -0.25 ? 1 : 0;
+        const mouth = phrase * Math.max(0, Math.min(1, 0.48 + 0.45 * Math.sin(t * 14) + 0.24 * Math.sin(t * 23)));
+        stage.setMouth(activeId, mouth);
+      }, 50);
+    });
+
+    document.getElementById('chkAutoWink').addEventListener('change', (e) => {
+      stage.setArmPoseConfig(activeId, { autoWink: e.target.checked });
+    });
+    document.getElementById('chkClothSway').addEventListener('change', (e) => {
+      stage.setArmPoseConfig(activeId, { clothSway: e.target.checked });
+    });
+
+    // Camera & Background & Wind
+    document.querySelectorAll('#camBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#camBtns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentCam = btn.dataset.cam;
+        stage.setCamera(activeId, currentCam);
+      });
+    });
+
+    document.querySelectorAll('#bgBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#bgBtns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        stageWrap.className = 'stage-wrap' + (btn.dataset.bg !== 'dark' ? ' bg-' + btn.dataset.bg : '');
+      });
+    });
+
+    const rngWind = document.getElementById('rngWind');
+    const valWind = document.getElementById('valWind');
+    rngWind.addEventListener('input', () => {
+      const n = parseFloat(rngWind.value) || 0;
+      valWind.textContent = Math.round(n * 100) + '%';
+      stage.setPhysics({ windAmt: n });
+    });
+
+    // Click or tap on head area triggers headpat + 💖 hearts immediately
+    const canvasEl = document.getElementById('stage');
+    canvasEl.addEventListener('pointerdown', (e) => {
+      const r = canvasEl.getBoundingClientRect();
+      const ny = (e.clientY - r.top) / Math.max(1, r.height);
+      if (ny < 0.50) stage.headpat(activeId, 1.0);
+    }, { passive: true });
+
+    // Live FPS HUD
+    setInterval(() => {
+      const st = stage.getStats ? stage.getStats() : null;
+      if (st) {
+        const fps = Math.round(st.fps || 0);
+        const ms = Number(st.frameMs || 0).toFixed(1);
+        const mode = st.renderer === 'webgl' ? '⚡WebGL' : '2D';
+        hudEl.textContent = `${fps} FPS · ${ms}ms · ${mode}`;
+      }
+    }, 500);
+  })();
+  </script>
+</body>
+</html>
